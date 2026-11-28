@@ -1,0 +1,539 @@
+<title>Pásame la erre</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* Mismo taller que el juego de la erre: azul profundo, amarillo para Mateo, azul claro para mamá. */
+:root{
+  --bg:#0E2A45; --bg2:#15395B; --crema:#F6EFE2;
+  --r:#F2B134; --acc:#F26B40; --ok:#4FBF88;
+  --linea:#36628C; --tenue:#A9CBE6; --mama:#6FA8DC;
+  color-scheme: dark;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;
+  background:var(--bg);color:var(--crema);min-height:100%;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  overflow-x:hidden;
+}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;
+  min-height:100%;padding-block:20px 26px}
+.panel{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;gap:20px;padding:20px 0}
+h1{font-size:clamp(30px,8vw,46px);font-weight:700;line-height:1.05;
+  text-wrap:balance;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--r)}
+.sub{font-size:clamp(15px,4vw,18px);color:var(--tenue);max-width:32ch;line-height:1.5}
+.btn{font-family:inherit;font-size:20px;font-weight:600;color:#10263C;
+  background:var(--r);border:none;border-radius:16px;padding:16px 30px;
+  cursor:pointer;box-shadow:0 5px 0 #C98F22;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #C98F22}
+.btn:focus-visible{outline:3px solid var(--crema);outline-offset:3px}
+.btn.grande{font-size:23px;padding:20px 38px;border-radius:20px}
+.btn.sec{background:transparent;color:var(--crema);box-shadow:none;
+  border:2px solid var(--linea);font-size:17px;padding:12px 22px}
+.btn.sec:active{transform:none}
+.btn.si{background:var(--ok);box-shadow:0 5px 0 #37936A}
+.btn.no{background:var(--acc);box-shadow:0 5px 0 #C4512D;color:#2A1008}
+.fila{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+
+.dias{display:flex;flex-direction:column;gap:10px;width:100%;max-width:360px}
+.dia{display:flex;align-items:center;gap:12px;font-family:inherit;font-size:19px;
+  font-weight:600;color:var(--crema);background:var(--bg2);border:2px solid transparent;
+  border-radius:14px;padding:14px 18px;cursor:pointer;text-align:left;width:100%}
+.dia:hover,.dia:focus-visible{border-color:var(--r);outline:none}
+.dia .marca{margin-left:auto;font-size:14px;font-weight:500;color:var(--tenue);
+  font-variant-numeric:tabular-nums}
+.dia.listo .marca{color:var(--ok)}
+
+.turno{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;gap:20px;padding:24px 0}
+.quien{font-size:clamp(28px,8.4vw,44px);font-weight:700;line-height:1.1}
+.quien.m{color:var(--r)}
+.quien.a{color:var(--mama)}
+.quehace{font-size:clamp(17px,4.6vw,21px);font-weight:600;color:var(--crema)}
+.aviso{font-size:clamp(15px,4.2vw,19px);color:var(--tenue);max-width:26ch;line-height:1.4}
+
+.ronda{flex:1;display:flex;flex-direction:column;justify-content:center;
+  gap:20px;padding:16px 0}
+.etiqueta{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--tenue);text-align:center}
+.frase{font-size:clamp(24px,6.4vw,37px);font-weight:600;line-height:1.3;
+  text-align:center;text-wrap:balance}
+.clave{color:var(--r)}
+.instru{font-size:clamp(15px,4vw,18px);color:var(--tenue);text-align:center;
+  max-width:30ch;margin:0 auto;line-height:1.45}
+
+/* poner la erre */
+.contexto{font-size:clamp(16px,4.4vw,20px);color:var(--tenue);text-align:center;
+  min-height:1.3em}
+.palabra{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px}
+.let{font-size:clamp(26px,7.4vw,42px);font-weight:600;line-height:1;padding:6px 1px}
+.hueco{width:clamp(42px,11vw,56px);height:clamp(54px,14vw,72px);
+  border:3px dashed var(--linea);border-radius:12px;background:transparent;cursor:pointer;
+  display:grid;place-items:center;padding:0;font-family:inherit;
+  transition:border-color .15s,background .15s,transform .1s}
+.hueco:hover,.hueco:focus-visible{border-color:var(--r);background:var(--bg2);outline:none}
+.hueco:active{transform:scale(.94)}
+.hueco.lleno{border-style:solid;border-color:transparent;background:transparent;cursor:default}
+.hueco.fuera{display:none}
+.hueco .pieza{font-size:clamp(26px,7.4vw,42px);font-weight:700;color:var(--r);
+  line-height:1;animation:caer .22s ease-out}
+.hueco.mal .pieza{color:var(--acc)}
+@keyframes caer{from{transform:translateY(-22px) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+.suelta{font-size:clamp(32px,9vw,46px);font-weight:700;color:var(--r);line-height:1;
+  text-align:center;animation:latir 1.6s ease-in-out infinite}
+@keyframes latir{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.veredicto{font-size:clamp(19px,5vw,24px);font-weight:600;text-align:center;line-height:1.3}
+.veredicto.bien{color:var(--ok)}
+.veredicto.mal{color:var(--acc)}
+
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pips{display:flex;gap:5px;flex:1}
+.pip{height:8px;flex:1;border-radius:99px;background:var(--bg2)}
+.pip.hecho{background:var(--ok)}
+.pip.ahora{background:var(--r)}
+.cuenta{font-size:13px;font-weight:600;color:var(--tenue);white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+
+.tarjetas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.tarjeta{background:var(--bg2);border-radius:18px;padding:18px 20px;min-width:118px}
+.tarjeta .n{font-size:36px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.tarjeta .et{font-size:13px;color:var(--tenue);margin-top:6px;line-height:1.3}
+.tarjeta.a .n{color:var(--r)}
+.tarjeta.b .n{color:var(--ok)}
+.tarjeta.c .n{color:var(--mama)}
+
+.tabla{width:100%;max-width:420px;display:flex;flex-direction:column;gap:6px}
+.tfila{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;
+  align-items:center;background:var(--bg2);border-radius:12px;padding:11px 14px;
+  font-size:15px;font-variant-numeric:tabular-nums}
+.tfila.cab{background:transparent;padding:0 14px;font-size:11px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--tenue)}
+.tfila .d{font-weight:600;text-align:left}
+.tfila span{min-width:34px;text-align:center}
+.tfila .vacio{color:var(--linea)}
+.texto{width:100%;max-width:420px;min-height:130px;background:var(--bg2);
+  color:var(--crema);border:2px solid var(--linea);border-radius:12px;padding:12px;
+  font-family:inherit;font-size:14px;line-height:1.5;resize:vertical}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="top" id="top" hidden><div class="pips" id="pips"></div>
+    <div class="cuenta" id="cuenta"></div></div>
+
+  <section class="panel" id="inicio">
+    <h1>Pásame la <em>erre</em></h1>
+    <p class="sub">Un rato al día. Se mezclan tres cosas: poner la erre donde va,
+      cazar el error de mamá y leer en voz alta.</p>
+    <div class="dias" id="dias"></div>
+    <button class="btn sec" id="verResumen">Ver la semana</button>
+  </section>
+
+  <section class="panel" id="resumen" hidden>
+    <h1>La semana</h1>
+    <div class="tabla" id="tabla"></div>
+    <div class="fila">
+      <button class="btn sec" id="copiar">Copiar resumen</button>
+      <button class="btn" id="bajar">Descargar Excel</button>
+    </div>
+    <p class="sub" id="avisoExp"></p>
+    <textarea id="texto" class="texto" readonly hidden></textarea>
+    <button class="btn sec" id="cerrarResumen">Volver</button>
+  </section>
+
+  <section class="turno" id="turno" hidden>
+    <p class="quien" id="quien"></p>
+    <p class="quehace" id="quehace"></p>
+    <p class="aviso" id="aviso"></p>
+    <button class="btn grande" id="listo">Dale</button>
+  </section>
+
+  <section class="ronda" id="ronda" hidden>
+    <p class="etiqueta" id="etiqueta"></p>
+    <p class="contexto" id="contexto" hidden></p>
+    <div class="palabra" id="palabra" hidden></div>
+    <p class="frase" id="frase" hidden></p>
+    <div id="suelta" hidden><p class="suelta">R</p></div>
+    <p class="instru" id="instru"></p>
+    <div class="fila" id="acciones"></div>
+  </section>
+
+  <section class="panel" id="fin" hidden>
+    <h1>¡Listo por hoy!</h1>
+    <div class="tarjetas">
+      <div class="tarjeta a"><div class="n" id="nPuso"></div>
+        <div class="et">puso la erre<br>a la primera</div></div>
+      <div class="tarjeta b"><div class="n" id="nCaza"></div>
+        <div class="et">cazó el error<br>de mamá</div></div>
+      <div class="tarjeta c"><div class="n" id="nDice"></div>
+        <div class="et">le salió<br>leyendo</div></div>
+    </div>
+    <p class="sub" id="cierre"></p>
+    <button class="btn" id="volver">Volver al inicio</button>
+  </section>
+</div>
+
+<script>
+/* Tres tipos de ronda, barajados cada día (práctica aleatoria).
+   erre    : Mateo pone la R donde va. tipo med = dos huecos; tipo inf = al final o no va.
+   escucha : mamá lee la frase tal como está (a veces con el error) y Mateo juzga.
+   lee     : Mateo lee una frase correcta y mamá escucha si le sale. */
+const SEMANA = {
+ lunes:{
+  erre:[{m:'med', base:'PUETA', ok:3, trampa:1},
+        {m:'inf', base:'COME',  frase:'Voy a'},
+        {m:'med', base:'CUEPO', ok:3, trampa:4}],
+  escucha:[{t:'El pájaro se posó en el árbol.', bien:true,  clave:'árbol'},
+           {t:'Hay que cerra la caja.',          bien:false, clave:'cerrar'}],
+  lee:[{t:'El gato duerme en la puerta.', clave:'puerta'},
+       {t:'Voy a guardar los zapatos.',   clave:'guardar'}]},
+ martes:{
+  erre:[{m:'med', base:'CATERA', ok:2, trampa:3},
+        {m:'inf', base:'SALI',   frase:'Quiero'}],
+  escucha:[{t:'Tengo que lava la ropa.',     bien:false, clave:'lavar'},
+           {t:'La tortuga camina despacio.', bien:true,  clave:'tortuga'}],
+  lee:[{t:'Mi hermano llegó tarde.',  clave:'hermano'},
+       {t:'Hay que cortar el pan.',   clave:'cortar'}]},
+ miércoles:{
+  erre:[{m:'med', base:'CUEVO',     ok:3, trampa:1},
+        {m:'med', base:'MUCIÉLAGO', ok:2, trampa:3}],
+  escucha:[{t:'No puedo abri la ventana.',    bien:false, clave:'abrir'},
+           {t:'En invierno hace mucho frío.', bien:true,  clave:'invierno'}],
+  lee:[{t:'El circo llegó al pueblo.',   clave:'circo'},
+       {t:'Quiero comer una torta.',     clave:'torta'}]},
+ jueves:{
+  erre:[{m:'inf', base:'VENDE', frase:'Lo voy a'},
+        {m:'med', base:'VEDE',  ok:2, trampa:3}],
+  escucha:[{t:'Vamos a pinta la pared.',    bien:false, clave:'pintar'},
+           {t:'La serpiente es muy larga.', bien:true,  clave:'serpiente'}],
+  lee:[{t:'El jardín tiene muchas flores.', clave:'jardín'},
+       {t:'Me duele el cuerpo.',            clave:'cuerpo'}]},
+ viernes:{
+  erre:[{m:'inf', base:'SUBI',     frase:'Hay que'},
+        {m:'med', base:'FOTALEZA', ok:2, trampa:1},
+        {m:'inf', base:'VOLVE',    frase:'Tengo que'}],
+  escucha:[{t:'El martes vamos al doctor.',       bien:true,  clave:'martes'},
+           {t:'Está muy oscuro en el cuato.',     bien:false, clave:'cuarto'}],
+  lee:[{t:'Quiero subir al árbol.',   clave:'subir'},
+       {t:'Hay que barrer el patio.', clave:'barrer'}]}
+};
+const DIAS = ['lunes','martes','miércoles','jueves','viernes'];
+const LLAVE = 'pasame-la-erre';
+
+const $ = id => document.getElementById(id);
+let dia = null, pasos = [], k = 0, puso = 0, caza = 0, dice = 0;
+let totPuso = 0, totCaza = 0, totDice = 0, falloAqui = false;
+
+const mezclar = a => {
+  const b = a.slice();
+  for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}
+  return b;
+};
+const conR = (base,pos) => base.slice(0,pos) + 'R' + base.slice(pos);
+
+let vozEs = null;
+function buscarVoz(){
+  if(!('speechSynthesis' in window)) return;
+  vozEs = speechSynthesis.getVoices().find(v => /^es/i.test(v.lang)) || null;
+}
+if('speechSynthesis' in window){ buscarVoz(); speechSynthesis.onvoiceschanged = buscarVoz; }
+function decir(texto){
+  if(!('speechSynthesis' in window) || !texto) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto.toLowerCase());
+    u.lang = vozEs ? vozEs.lang : 'es-ES';
+    if(vozEs) u.voice = vozEs;
+    u.rate = .8;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+const leerGuardado = () => { try{ return JSON.parse(localStorage.getItem(LLAVE)) || {}; }
+  catch(e){ return {}; } };
+function guardar(d, res){
+  try{ const g = leerGuardado(); g[d] = res;
+    localStorage.setItem(LLAVE, JSON.stringify(g)); }catch(e){}
+}
+
+function pintarDias(){
+  const g = leerGuardado(), c = $('dias');
+  c.innerHTML = '';
+  DIAS.forEach(d => {
+    const b = document.createElement('button'), r = g[d];
+    b.className = 'dia' + (r ? ' listo' : '');
+    b.innerHTML = d.charAt(0).toUpperCase() + d.slice(1) +
+      '<span class="marca">' +
+      (r ? r.puso + ' · ' + r.caza + ' · ' + r.dice : 'sin hacer') + '</span>';
+    b.onclick = () => arrancar(d);
+    c.appendChild(b);
+  });
+}
+
+function arrancar(d){
+  dia = d; k = 0; puso = caza = dice = 0;
+  const s = SEMANA[d];
+  totPuso = s.erre.length; totCaza = s.escucha.length; totDice = s.lee.length;
+  pasos = mezclar([
+    ...s.erre.map(x => ({tipo:'erre', ...x})),
+    ...s.escucha.map(x => ({tipo:'escucha', ...x})),
+    ...s.lee.map(x => ({tipo:'lee', ...x}))
+  ]);
+  $('inicio').hidden = true; $('fin').hidden = true; $('top').hidden = false;
+  mostrarTurno();
+}
+
+function pintarPips(){
+  const c = $('pips'); c.innerHTML = '';
+  pasos.forEach((_,n)=>{
+    const d = document.createElement('div');
+    d.className = 'pip' + (n < k ? ' hecho' : n === k ? ' ahora' : '');
+    c.appendChild(d);
+  });
+  $('cuenta').textContent = Math.min(k+1, pasos.length) + ' / ' + pasos.length;
+}
+
+function mostrarTurno(){
+  if(k >= pasos.length) return terminar();
+  pintarPips();
+  const p = pasos[k];
+  $('ronda').hidden = true; $('turno').hidden = false;
+  if(p.tipo === 'escucha'){
+    $('quien').className = 'quien a';
+    $('quien').textContent = 'Le toca a mamá';
+    $('quehace').textContent = 'Ella lee, tú escuchas';
+    $('aviso').textContent = 'Mateo, date vuelta: esta no es para ti.';
+  }else if(p.tipo === 'lee'){
+    $('quien').className = 'quien m';
+    $('quien').textContent = 'Le toca a Mateo';
+    $('quehace').textContent = 'Tú lees en voz alta';
+    $('aviso').textContent = 'Mamá, no mires la pantalla. Solo escucha.';
+  }else{
+    $('quien').className = 'quien m';
+    $('quien').textContent = 'Le toca a Mateo';
+    $('quehace').textContent = 'La erre perdida';
+    $('aviso').textContent = 'Hay que ponerla donde corresponde.';
+  }
+  $('listo').focus();
+}
+$('listo').onclick = () => mostrarRonda();
+
+function limpiar(){
+  ['contexto','palabra','frase','suelta'].forEach(id => $(id).hidden = true);
+  $('acciones').innerHTML = '';
+}
+function boton(txt, clase, fn){
+  const b = document.createElement('button');
+  b.className = 'btn ' + (clase||''); b.textContent = txt; b.onclick = fn;
+  return b;
+}
+
+function mostrarRonda(conservar){
+  const p = pasos[k];
+  $('turno').hidden = true; $('ronda').hidden = false;
+  limpiar();
+  if(p.tipo === 'erre') return rondaErre(conservar);
+  $('frase').hidden = false;
+  $('frase').textContent = p.t;
+  if(p.tipo === 'escucha'){
+    $('etiqueta').textContent = 'Mamá lee, tal como está';
+    $('instru').textContent = 'Mateo dice si está bien dicha o no.';
+    $('acciones').appendChild(boton('Ya la leí', '', marcarFrase));
+  }else{
+    $('etiqueta').textContent = 'Mateo lee en voz alta';
+    $('instru').textContent = 'Mamá solo escucha, sin mirar.';
+    $('acciones').appendChild(boton('Ya la leyó', '', marcarFrase));
+  }
+  $('acciones').firstChild.focus();
+}
+
+function marcarFrase(){
+  const p = pasos[k], acc = $('acciones');
+  acc.innerHTML = '';
+  $('etiqueta').textContent = 'Ahora marca';
+  if(p.tipo === 'escucha'){
+    $('frase').innerHTML = p.bien
+      ? 'Estaba <span class="clave">bien</span> dicha'
+      : 'Estaba <span class="clave">mal</span>: era <span class="clave">' + p.clave + '</span>';
+    $('instru').textContent = '¿Mateo se dio cuenta?';
+    acc.appendChild(boton('Sí, lo hizo', 'si', () => { caza++; avanzar(); }));
+  }else{
+    $('frase').innerHTML = 'La palabra era <span class="clave">' + p.clave + '</span>';
+    $('instru').textContent = '¿Le salió la erre?';
+    acc.appendChild(boton('Sí, le salió', 'si', () => { dice++; avanzar(); }));
+  }
+  acc.appendChild(boton('No', 'no', avanzar));
+}
+
+function rondaErre(conservar){
+  const p = pasos[k];
+  if(!conservar) falloAqui = false;
+  $('etiqueta').textContent = 'Pon la erre donde va';
+  $('contexto').hidden = false;
+  $('contexto').textContent = p.frase || '';
+  $('palabra').hidden = false;
+  $('suelta').hidden = false;
+  $('instru').textContent = p.m === 'inf'
+    ? '¿Lleva erre al final o no lleva?' : '¿Dónde va la erre?';
+
+  const cont = $('palabra');
+  cont.innerHTML = '';
+  const pos = p.m === 'inf' ? [p.base.length] : [p.ok, p.trampa].sort((a,b)=>a-b);
+  for(let n = 0; n <= p.base.length; n++){
+    if(pos.includes(n)){
+      const b = document.createElement('button');
+      b.className = 'hueco';
+      b.setAttribute('aria-label','Poner la erre aquí');
+      b.onclick = () => elegir(n, b);
+      cont.appendChild(b);
+    }
+    if(n < p.base.length){
+      const s = document.createElement('span');
+      s.className = 'let'; s.textContent = p.base[n];
+      cont.appendChild(s);
+    }
+  }
+  const acc = $('acciones');
+  acc.innerHTML = '';
+  if(p.m === 'inf') acc.appendChild(boton('No lleva erre', 'sec', () => elegir(-1, null)));
+}
+
+function elegir(pos, boton_){
+  const p = pasos[k];
+  document.querySelectorAll('.hueco').forEach(h => {
+    h.onclick = null;
+    if(h !== boton_) h.classList.add('fuera');
+  });
+  const correcto = p.m === 'inf' ? pos === p.base.length : pos === p.ok;
+  const palabra = pos === -1 ? p.base : conR(p.base, pos);
+  const dicho = (p.frase ? p.frase + ' ' : '') + palabra;
+
+  if(boton_){
+    boton_.classList.add('lleno');
+    const sp = document.createElement('span');
+    sp.className = 'pieza'; sp.textContent = 'R';
+    boton_.appendChild(sp);
+    if(!correcto) boton_.classList.add('mal');
+  }
+  $('suelta').hidden = true;
+  decir(dicho);
+
+  const acc = $('acciones');
+  acc.innerHTML = '';
+  if(correcto){
+    if(!falloAqui) puso++;
+    $('instru').innerHTML = '<span class="veredicto bien">¡Ahí va!</span>';
+    acc.appendChild(boton('Escuchar', 'sec', () => decir(dicho)));
+    acc.appendChild(boton('Seguir', '', avanzar));
+  }else{
+    falloAqui = true;
+    $('instru').innerHTML = '<span class="veredicto mal">Así quedó: ' +
+      dicho.toLowerCase() + '</span>';
+    acc.appendChild(boton('Escuchar otra vez', 'sec', () => decir(dicho)));
+    acc.appendChild(boton('Probar de nuevo', '', () => mostrarRonda(true)));
+  }
+  acc.lastChild.focus();
+}
+
+function avanzar(){ k++; mostrarTurno(); }
+
+function terminar(){
+  $('turno').hidden = true; $('ronda').hidden = true; $('top').hidden = true;
+  $('fin').hidden = false;
+  $('nPuso').textContent = puso + '/' + totPuso;
+  $('nCaza').textContent = caza + '/' + totCaza;
+  $('nDice').textContent = dice + '/' + totDice;
+  $('cierre').textContent = 'Anotado el ' + dia + '.';
+  guardar(dia, {puso:puso+'/'+totPuso, caza:caza+'/'+totCaza, dice:dice+'/'+totDice,
+                fecha:new Date().toLocaleDateString('es-CL')});
+  $('volver').focus();
+}
+$('volver').onclick = () => { $('fin').hidden = true; $('inicio').hidden = false; pintarDias(); };
+
+/* ---------- resumen de la semana y exportación ---------- */
+const CAB = ['Día','Erre','Cazó','Leyó'];
+
+function filasSemana(){
+  const g = leerGuardado();
+  return DIAS.map(d => {
+    const r = g[d];
+    return [d.charAt(0).toUpperCase() + d.slice(1),
+            r ? r.puso : '', r ? r.caza : '', r ? r.dice : '', r ? (r.fecha||'') : ''];
+  });
+}
+
+function pintarTabla(){
+  const c = $('tabla');
+  c.innerHTML = '<div class="tfila cab"><span class="d">Día</span>' +
+    '<span>Erre</span><span>Cazó</span><span>Leyó</span></div>';
+  filasSemana().forEach(f => {
+    const d = document.createElement('div');
+    d.className = 'tfila';
+    d.innerHTML = '<span class="d">' + f[0] + '</span>' +
+      [1,2,3].map(i => '<span' + (f[i] ? '' : ' class="vacio"') + '>' +
+        (f[i] || '—') + '</span>').join('');
+    c.appendChild(d);
+  });
+}
+
+function textoResumen(){
+  const l = ['Mateo · tarea de la semana', 'día · erre · cazó · leyó'];
+  filasSemana().forEach(f => {
+    l.push(f[0] + ': ' + (f[1] ? f[1] + ' · ' + f[2] + ' · ' + f[3] : 'sin hacer'));
+  });
+  return l.join('\n');
+}
+
+function csv(){
+  const esc = v => '"' + String(v).replace(/"/g,'""') + '"';
+  const l = [[...CAB,'Fecha'].map(esc).join(';')];
+  filasSemana().forEach(f => l.push(f.map(esc).join(';')));
+  return '﻿' + l.join('\r\n');
+}
+
+$('verResumen').onclick = () => {
+  $('inicio').hidden = true; $('resumen').hidden = false;
+  $('avisoExp').textContent = '';
+  $('texto').hidden = true;
+  pintarTabla();
+};
+$('cerrarResumen').onclick = () => {
+  $('resumen').hidden = true; $('inicio').hidden = false; pintarDias();
+};
+
+$('copiar').onclick = async () => {
+  const t = textoResumen();
+  try{
+    await navigator.clipboard.writeText(t);
+    $('avisoExp').textContent = 'Copiado. Ya se puede pegar en WhatsApp.';
+    $('texto').hidden = true;
+  }catch(e){
+    $('texto').hidden = false;
+    $('texto').value = t;
+    $('texto').select();
+    $('avisoExp').textContent = 'Copia el texto de aquí abajo a mano.';
+  }
+};
+
+$('bajar').onclick = () => {
+  try{
+    const b = new Blob([csv()], {type:'text/csv;charset=utf-8'});
+    const u = URL.createObjectURL(b);
+    const a = document.createElement('a');
+    a.href = u; a.download = 'mateo-semana.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 1500);
+    $('avisoExp').textContent =
+      'Si no se descargó nada, usa Copiar resumen: en esta vista las descargas ' +
+      'pueden estar bloqueadas.';
+  }catch(e){
+    $('avisoExp').textContent = 'No se pudo descargar aquí. Usa Copiar resumen.';
+  }
+};
+
+pintarDias();
+</script>
