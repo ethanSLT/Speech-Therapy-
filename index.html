@@ -112,6 +112,11 @@ h1 em{font-style:normal;color:var(--r)}
 .pip.ahora{background:var(--r)}
 .cuenta{font-size:13px;font-weight:600;color:var(--tenue);white-space:nowrap;
   font-variant-numeric:tabular-nums}
+.atras{font-family:inherit;font-size:19px;line-height:1;color:var(--tenue);
+  background:var(--bg2);border:none;border-radius:10px;width:34px;height:30px;
+  cursor:pointer;flex-shrink:0;padding:0}
+.atras:hover,.atras:focus-visible{color:var(--crema);outline:none;
+  box-shadow:inset 0 0 0 2px var(--linea)}
 
 .tarjetas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .tarjeta{background:var(--bg2);border-radius:18px;padding:18px 20px;min-width:118px}
@@ -137,7 +142,9 @@ h1 em{font-style:normal;color:var(--r)}
 </style>
 
 <div class="wrap">
-  <div class="top" id="top" hidden><div class="pips" id="pips"></div>
+  <div class="top" id="top" hidden>
+    <button class="atras" id="atras" aria-label="Volver atrás">←</button>
+    <div class="pips" id="pips"></div>
     <div class="cuenta" id="cuenta"></div></div>
 
   <section class="panel" id="inicio">
@@ -242,6 +249,7 @@ const LLAVE = 'pasame-la-erre';
 const $ = id => document.getElementById(id);
 let dia = null, pasos = [], k = 0, puso = 0, caza = 0, dice = 0;
 let totPuso = 0, totCaza = 0, totDice = 0, falloAqui = false;
+let fotos = [];   /* puntaje al empezar cada ronda, para poder retroceder */
 
 const mezclar = a => {
   const b = a.slice();
@@ -290,7 +298,7 @@ function pintarDias(){
 }
 
 function arrancar(d){
-  dia = d; k = 0; puso = caza = dice = 0;
+  dia = d; k = 0; puso = caza = dice = 0; fotos = [];
   const s = SEMANA[d];
   totPuso = s.erre.length; totCaza = s.escucha.length; totDice = s.lee.length;
   pasos = mezclar([
@@ -314,6 +322,7 @@ function pintarPips(){
 
 function mostrarTurno(){
   if(k >= pasos.length) return terminar();
+  fotos[k] = {puso:puso, caza:caza, dice:dice};
   pintarPips();
   const p = pasos[k];
   $('ronda').hidden = true; $('turno').hidden = false;
@@ -455,6 +464,19 @@ function elegir(pos, boton_){
 }
 
 function avanzar(){ k++; mostrarTurno(); }
+
+$('atras').onclick = () => {
+  if(k === 0){
+    $('turno').hidden = true; $('ronda').hidden = true; $('top').hidden = true;
+    $('inicio').hidden = false; pintarDias();
+    return;
+  }
+  k--;
+  const f = fotos[k] || {puso:0, caza:0, dice:0};
+  puso = f.puso; caza = f.caza; dice = f.dice;
+  falloAqui = false;
+  mostrarTurno();
+};
 
 function terminar(){
   $('turno').hidden = true; $('ronda').hidden = true; $('top').hidden = true;
